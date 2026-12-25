@@ -37,7 +37,7 @@ window.CyberTerminal = (() => {
         <aside class="checkpoints-card">
           <div class="checkpoints-head">
             <h3>Graded Checkpoints</h3>
-            <span id="cp-score-pill" class="cp-score-pill">0 / ${checkpoints.length} Passed</span>
+            <span id="cp-score-pill" class="cp-score-pill">Loading…</span>
           </div>
           <div id="cp-list" class="cp-list"></div>
         </aside>
@@ -84,20 +84,7 @@ window.CyberTerminal = (() => {
       }).join('');
     }
 
-    // Load persisted state from Postgres
-    try {
-      const res = await fetch(`/api/labs/${encodeURIComponent(courseSlug)}/${encodeURIComponent(lesson.id)}/state`);
-      if (res.ok) {
-        const data = await res.json();
-        completedMap = data.checkpoints || {};
-        (data.history || []).forEach(item => {
-          cmdHistory.push(item.command);
-          appendEntry(item.command, item.output, item.isError);
-        });
-      }
-    } catch (_) {}
-
-    renderCheckpoints();
+    // Event listeners attached synchronously before async state load (prevents form submit race)
 
     hintsBtn.addEventListener('click', () => {
       showHints = !showHints;
@@ -160,6 +147,21 @@ window.CyberTerminal = (() => {
       renderCheckpoints();
       if (onProgressUpdated) onProgressUpdated(data.lessonStatus, completedMap);
     });
+
+    // Load persisted state from Postgres
+    try {
+      const res = await fetch(`/api/labs/${encodeURIComponent(courseSlug)}/${encodeURIComponent(lesson.id)}/state`);
+      if (res.ok) {
+        const data = await res.json();
+        completedMap = data.checkpoints || {};
+        (data.history || []).forEach(item => {
+          cmdHistory.push(item.command);
+          appendEntry(item.command, item.output, item.isError);
+        });
+      }
+    } catch (_) {}
+
+    renderCheckpoints();
   }
 
   return { mount };
