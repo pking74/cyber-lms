@@ -1,0 +1,361 @@
+{
+  "slug": "cyb-400",
+  "code": "CYB 400",
+  "title": "CYB 400 — Kubernetes Administration & Security",
+  "subtitle": "Online Asynchronous · Utica University Cybersecurity (Course Number & LMS Weights: PROPOSED)",
+  "description": "Examine the deployment, security, and operation of applications on Kubernetes using declarative configuration, measurable validation, and tested recovery. Grounded in the CYB 400 Course Blueprint and Week 1 materials.",
+  "prerequisites": "Linux command-line proficiency, TCP/IP and DNS fundamentals, basic scripting, and introductory Git. Formal prerequisites: [CONFIRM with department].",
+  "outcomes": [
+    {
+      "code": "CLO 1",
+      "text": "Analyze application requirements and explain how Kubernetes components, reconciliation, and deployment choices affect the proposed architecture. (Primary evidence: L1, A1, M1, F)"
+    }
+  ],
+  "modules": [
+    {
+      "id": "w01",
+      "title": "Module 1: Kubernetes Architecture & Control-Plane Readiness",
+      "summary": "Week 1 · CLO 1 · Control plane vs. worker node ownership, declarative reconciliation, and live kubectl cluster inspection.",
+      "lessons": [
+        {
+          "id": "w01-architecture",
+          "title": "1.1 Control Plane & Worker Node Architecture",
+          "type": "visual",
+          "badge": "Visual Concept",
+          "duration": "15 min",
+          "graded": false,
+          "intro": "In Kubernetes, every operational or security failure belongs to a specific component. Explore the exploded cluster stack below to trace who owns API admission, state persistence, scheduling, and container execution.",
+          "blocks": [
+            {
+              "type": "exploded-teardown",
+              "title": "Kubernetes Cluster Stack — Exploded Teardown",
+              "subtitle": "Click any architectural layer to inspect its responsibilities, security boundary, and failure symptoms.",
+              "layers": [
+                {
+                  "id": "control-plane",
+                  "tier": "Layer 1 · Control Plane Boundary",
+                  "name": "Control Plane (control-plane-01)",
+                  "tag": "Cluster Brain",
+                  "accent": "#38bdf8",
+                  "summary": "Houses the cluster's decision-makers and desired-state store. Compromising the control plane grants full cluster authority.",
+                  "details": [
+                    "Runs static Pods managed directly by the control-plane kubelet (/etc/kubernetes/manifests).",
+                    "In CYB 400 Week 1, you verify control-plane health before deploying any workload."
+                  ],
+                  "commandHint": "kubectl get nodes -o wide"
+                },
+                {
+                  "id": "apiserver",
+                  "tier": "Layer 2 · Front Door & Policy Gate",
+                  "name": "kube-apiserver",
+                  "tag": "AuthN · AuthZ · Admission",
+                  "accent": "#818cf8",
+                  "summary": "The single HTTP/JSON front door for kubectl, controllers, and kubelets. Every request passes Authentication, Authorization (RBAC), and Admission Control before touching etcd.",
+                  "details": [
+                    "Only component that speaks directly to etcd.",
+                    "Validates schemas and enforces admission policies (e.g., Pod Security Admission)."
+                  ],
+                  "commandHint": "kubectl cluster-info"
+                },
+                {
+                  "id": "etcd",
+                  "tier": "Layer 3 · Source of Truth",
+                  "name": "etcd Key-Value Store",
+                  "tag": "State & Secrets",
+                  "accent": "#c084fc",
+                  "summary": "Distributed Raft key-value store holding all desired and observed cluster objects—including Secrets.",
+                  "details": [
+                    "Requires mTLS client certificates and encryption at rest for Secrets.",
+                    "Loss of etcd without a verified snapshot means loss of cluster state."
+                  ],
+                  "commandHint": "kubectl get pods -n kube-system"
+                },
+                {
+                  "id": "scheduler",
+                  "tier": "Layer 4 · Placement Engine",
+                  "name": "kube-scheduler",
+                  "tag": "Node Binding",
+                  "accent": "#34d399",
+                  "summary": "Watches for newly created Pods with no assigned nodeName, filters eligible worker nodes (resources, taints/tolerations, affinity), scores them, and binds the Pod.",
+                  "details": [
+                    "Does not start containers—it only writes the node assignment back through the API server.",
+                    "If no node satisfies constraints, the Pod stays Pending with a FailedScheduling event."
+                  ],
+                  "commandHint": "kubectl describe pod <pod-name>"
+                },
+                {
+                  "id": "controller-manager",
+                  "tier": "Layer 5 · Control Loops",
+                  "name": "kube-controller-manager",
+                  "tag": "Reconciliation",
+                  "accent": "#fbbf24",
+                  "summary": "Runs background reconciliation loops (Deployment, ReplicaSet, Node, EndpointSlice) that continuously drive actual state toward desired state.",
+                  "details": [
+                    "When a Pod is deleted or crashes, the ReplicaSet controller creates a replacement Pod.",
+                    "When a node goes NotReady, the Node lifecycle controller marks pods for eviction after toleration expiry."
+                  ],
+                  "commandHint": "kubectl get deploy,rs,pods"
+                },
+                {
+                  "id": "worker-node",
+                  "tier": "Layer 6 · Execution Host",
+                  "name": "Worker Nodes (worker-01, worker-02)",
+                  "tag": "Data Plane",
+                  "accent": "#fb923c",
+                  "summary": "Linux hosts where application workloads run, isolated by namespaces, cgroups, and CNI network policies (Calico in CYB 400).",
+                  "details": [
+                    "Applying a NetworkPolicy object has no effect unless the CNI enforces it.",
+                    "Carries kube-proxy / CNI dataplane rules for Service routing."
+                  ],
+                  "commandHint": "kubectl describe node worker-01"
+                },
+                {
+                  "id": "kubelet",
+                  "tier": "Layer 7 · Node Agent",
+                  "name": "kubelet & Container Runtime (containerd)",
+                  "tag": "Pod Lifecycle",
+                  "accent": "#f472b6",
+                  "summary": "Watches the API server for Pods bound to its node, pulls images via containerd, mounts volumes/secrets, runs liveness/readiness probes, and reports Pod status.",
+                  "details": [
+                    "Cannot fix a broken ReplicaSet—it only executes what is scheduled onto its own host.",
+                    "Exposes container stdout/stderr for kubectl logs."
+                  ],
+                  "commandHint": "kubectl logs <pod-name>"
+                },
+                {
+                  "id": "pod-container",
+                  "tier": "Layer 8 · Workload Unit",
+                  "name": "Pod → Container(s)",
+                  "tag": "Ephemeral Runtime",
+                  "accent": "#2dd4bf",
+                  "summary": "The smallest deployable unit in Kubernetes: one or more tightly coupled containers sharing a network namespace (IP) and storage volumes.",
+                  "details": [
+                    "Pods are mortal: never rely on a single standalone Pod when availability matters.",
+                    "Always verify actual runtime state with kubectl get/describe/logs rather than assuming apply succeeded."
+                  ],
+                  "commandHint": "kubectl get pods -A"
+                }
+              ]
+            },
+            {
+              "type": "callout",
+              "variant": "info",
+              "title": "Week 1 Operational Rule (CLO 1)",
+              "body": "When diagnosing an outage, always ask: Which component owns this decision? A Pending Pod points to the Scheduler; a CrashLoopBackOff points to the Kubelet/Container; a missing replacement Pod points to the ReplicaSet Controller."
+            }
+          ]
+        },
+        {
+          "id": "w01-reconciliation",
+          "title": "1.2 Declarative Model & Reconciliation Loop",
+          "type": "visual",
+          "badge": "Blueprint + Video",
+          "duration": "20 min",
+          "graded": false,
+          "intro": "Rather than scripting step-by-step imperative commands, Kubernetes operators declare desired state and verify that asynchronous control loops converge actual state to match.",
+          "blocks": [
+            {
+              "type": "video",
+              "title": "Lecture Walkthrough: Tracing kubectl apply Through the Control Plane",
+              "videoUrl": "",
+              "duration": "08:45",
+              "producerNote": "Ready for instructor video (Blender / Lemo-Opuscar narrated MP4). Use the interactive animated walkthrough below while recording is pending.",
+              "chapters": [
+                {
+                  "time": "00:00",
+                  "label": "Imperative vs. Declarative Operations",
+                  "summary": "Why repeatable YAML manifests beat ad-hoc CLI mutations in security-sensitive clusters."
+                },
+                {
+                  "time": "02:15",
+                  "label": "API Server Admission Gate",
+                  "summary": "TLS client auth, RBAC authorization, mutating/validating webhooks, and etcd write."
+                },
+                {
+                  "time": "04:40",
+                  "label": "Controller Cascade (Deployment → RS → Pod)",
+                  "summary": "Independent watch loops reacting to state changes without direct RPC chaining."
+                },
+                {
+                  "time": "06:55",
+                  "label": "Scheduler Binding & Kubelet Startup",
+                  "summary": "From Pending to Running—and what evidence to capture in Lab L1."
+                }
+              ]
+            },
+            {
+              "type": "blueprint",
+              "title": "Schematic: kubectl apply Reconciliation Pipeline",
+              "subtitle": "Step through the 6 stages of a declarative Deployment rollout.",
+              "steps": [
+                {
+                  "code": "STEP 01",
+                  "node": "kubectl apply -f deploy.yaml",
+                  "component": "Client CLI",
+                  "annotation": "Reads your YAML manifest, authenticates using kubeconfig credentials, and sends an HTTPS PATCH/POST to kube-apiserver.",
+                  "evidence": "Client prints: deployment.apps/web-gateway configured"
+                },
+                {
+                  "code": "STEP 02",
+                  "node": "AuthN → AuthZ → Admission",
+                  "component": "kube-apiserver",
+                  "annotation": "Verifies user identity (X.509/OIDC), checks RBAC permissions, runs admission controllers (e.g., Pod Security), then persists the Deployment object in etcd.",
+                  "evidence": "Audit log records HTTP 200/201; object resourceVersion increments."
+                },
+                {
+                  "code": "STEP 03",
+                  "node": "Deployment → ReplicaSet",
+                  "component": "Deployment Controller",
+                  "annotation": "Observes the new Deployment spec via watch stream and creates or updates a ReplicaSet matching the Pod template hash.",
+                  "evidence": "kubectl describe deploy web-gateway shows Scaled up replica set."
+                },
+                {
+                  "code": "STEP 04",
+                  "node": "ReplicaSet → Unscheduled Pods",
+                  "component": "ReplicaSet Controller",
+                  "annotation": "Compares spec.replicas (e.g., 3) against live Pods with matching labels and creates missing Pod objects with nodeName empty.",
+                  "evidence": "Pods appear in status Pending."
+                },
+                {
+                  "code": "STEP 05",
+                  "node": "Filter → Score → Bind",
+                  "component": "kube-scheduler",
+                  "annotation": "Detects unscheduled Pods, selects an eligible worker node (worker-01 or worker-02), and writes spec.nodeName via the API server.",
+                  "evidence": "Pod Event: Successfully assigned cyb400-readiness/web-gateway-... to worker-01."
+                },
+                {
+                  "code": "STEP 06",
+                  "node": "Pull → Start → Report Ready",
+                  "component": "kubelet + containerd",
+                  "annotation": "Node kubelet sees the bound Pod, pulls the image, starts containers, runs probes, and updates Pod status to Running/Ready.",
+                  "evidence": "kubectl get pods shows 1/1 Running; Service Endpoints include the Pod IP."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "w01-lab-kubectl",
+          "title": "1.3 Live Lab: Cluster Inspection & Self-Healing",
+          "type": "lab",
+          "badge": "Live Lab · Graded",
+          "duration": "25 min",
+          "graded": true,
+          "points": 20,
+          "pointsNote": "PROPOSED LMS practice weight (20 pts); official Lab L1 remains 25 pts in Moodle.",
+          "intro": "Connect to your isolated CYB 400 Week 1 cluster (`cyb400-readiness` namespace). Inspect cluster nodes, verify workload pods, scale a deployment, and observe ReplicaSet self-healing after deleting a Pod. Each objective is automatically verified and saved as you run commands.",
+          "lab": {
+            "runnerType": "k8s",
+            "prompt": "student@cyb400-cluster:~$",
+            "welcomeBanner": "Connected to CYB 400 Lab Cluster (v1.37.2-sim) · Context: cyb400-readiness\nType 'help' for supported kubectl commands, or start with: kubectl get nodes",
+            "checkpoints": [
+              {
+                "id": "k8s-list-nodes",
+                "title": "Inspect Cluster Nodes",
+                "description": "List all nodes in the cluster to verify control-plane-01, worker-01, and worker-02 are Ready.",
+                "hint": "kubectl get nodes",
+                "points": 4
+              },
+              {
+                "id": "k8s-describe-node",
+                "title": "Inspect Worker Node Details",
+                "description": "Run describe on a worker node (worker-01 or worker-02) to inspect roles, capacity, and conditions.",
+                "hint": "kubectl describe node worker-01",
+                "points": 4
+              },
+              {
+                "id": "k8s-inspect-pods",
+                "title": "List Pods Across Namespaces",
+                "description": "Inspect running pods across all namespaces (including kube-system) to verify control-plane static pods.",
+                "hint": "kubectl get pods -A",
+                "points": 4
+              },
+              {
+                "id": "k8s-scale-deploy",
+                "title": "Scale the Web Gateway Deployment",
+                "description": "Scale deployment 'web-gateway' to 3 replicas and confirm the ReplicaSet reconciles.",
+                "hint": "kubectl scale deploy web-gateway --replicas=3",
+                "points": 4
+              },
+              {
+                "id": "k8s-self-heal",
+                "title": "Trigger ReplicaSet Self-Healing",
+                "description": "Delete one 'web-gateway' Pod and observe the ReplicaSet controller immediately schedule a replacement.",
+                "hint": "kubectl get pods  (then)  kubectl delete pod <pod-name>",
+                "points": 4
+              }
+            ]
+          }
+        },
+        {
+          "id": "w01-optional-game",
+          "title": "1.4 Optional Practice: Control Loop Game",
+          "type": "game",
+          "badge": "Optional Practice",
+          "duration": "10–15 min",
+          "graded": false,
+          "intro": "Practice acting as the Kubernetes control loop across six operational shifts (bring-up, container crash, deleted Pod, NotReady node, label drift, and manual scale overwrite). This activity is completely optional and ungraded.",
+          "blocks": [
+            {
+              "type": "game-embed",
+              "title": "Control Loop: You Are the Controller",
+              "url": "https://cyber-course-games-production.up.railway.app/cyb400-reconciliation/",
+              "notice": "Optional Ungraded Practice — Collects no personal data, requires no login, and is NOT counted as graded evidence for CLO 1 or Lab L1. Use it to build intuition before completing your graded kubectl lab."
+            }
+          ]
+        },
+        {
+          "id": "w01-quiz",
+          "title": "1.5 Week 1 Architecture Knowledge Check",
+          "type": "quiz",
+          "badge": "Knowledge Check",
+          "duration": "10 min",
+          "graded": true,
+          "points": 10,
+          "pointsNote": "PROPOSED formative check (10 pts); paired with the graded terminal lab—never the sole evidence of a practical skill.",
+          "intro": "Verify your understanding of Kubernetes component ownership and declarative reconciliation. You may retake this check as needed.",
+          "quiz": {
+            "questions": [
+              {
+                "id": "q1",
+                "prompt": "A newly created Deployment's Pods stay in status 'Pending' with a FailedScheduling event. Which control-plane component is unable to complete its job?",
+                "options": [
+                  "kube-proxy",
+                  "kube-scheduler",
+                  "etcd",
+                  "containerd"
+                ],
+                "correctIndex": 1,
+                "explanation": "kube-scheduler watches for unscheduled Pods and binds them to eligible worker nodes. If no node meets resource or taint requirements, Pods remain Pending."
+              },
+              {
+                "id": "q2",
+                "prompt": "You delete one Pod managed by a Deployment with replicas: 3. Within seconds, a new Pod with a different suffix is created. Which component created the replacement Pod?",
+                "options": [
+                  "The worker node's kubelet",
+                  "The ReplicaSet controller inside kube-controller-manager",
+                  "kubectl running locally on your workstation",
+                  "The Calico CNI plugin"
+                ],
+                "correctIndex": 1,
+                "explanation": "The ReplicaSet controller continuously reconciles actual Pod count against spec.replicas and creates a new Pod object via kube-apiserver."
+              },
+              {
+                "id": "q3",
+                "prompt": "Which component is the ONLY control-plane process that reads from and writes directly to etcd?",
+                "options": [
+                  "kube-apiserver",
+                  "kube-scheduler",
+                  "kubelet",
+                  "kube-controller-manager"
+                ],
+                "correctIndex": 0,
+                "explanation": "All cluster components communicate exclusively through kube-apiserver so Authentication, Authorization, and Admission Control are consistently enforced."
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

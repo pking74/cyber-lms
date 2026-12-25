@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cyber LMS — Modular Cybersecurity Learning Platform</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="drawer-toggle" class="icon-btn mobile-only" aria-label="Toggle module navigation">☰</button>
+      <a href="/" class="brand">
+        <span class="brand-mark">CL</span>
+        <span class="brand-text">Cyber LMS</span>
+      </a>
+      <span id="topbar-course-code" class="course-pill">CYB 400</span>
+    </div>
+    <div class="topbar-right">
+      <a id="instructor-nav-btn" href="/instructor" class="btn btn-outline hidden">Instructor Dashboard</a>
+      <div id="user-badge" class="user-badge hidden">
+        <span id="user-name-label" class="user-name"></span>
+        <span id="user-role-pill" class="role-pill"></span>
+        <button id="logout-btn" class="btn btn-ghost btn-sm">Sign Out</button>
+      </div>
+      <button id="open-login-btn" class="btn btn-primary btn-sm hidden">Sign In</button>
+    </div>
+  </header>
+
+  <div class="lms-shell">
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <label class="sidebar-label" for="course-select">Active Course</label>
+        <select id="course-select" class="course-select"></select>
+        <div class="progress-wrap">
+          <div class="progress-meta">
+            <span>Course Progress</span>
+            <strong id="progress-pct">0%</strong>
+          </div>
+          <div class="progress-track">
+            <div id="progress-fill" class="progress-fill" style="width: 0%"></div>
+          </div>
+          <div id="progress-sub" class="progress-sub">0 of 0 lessons completed</div>
+        </div>
+      </div>
+      <nav id="module-tree" class="module-tree" aria-label="Course modules"></nav>
+      <div class="sidebar-footer">
+        <div class="sidebar-note">Modular LMS · Courses loaded from <code>courses/&lt;slug&gt;/course.json</code></div>
+      </div>
+    </aside>
+
+    <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
+
+    <main id="main-content" class="content-pane">
+      <div id="lesson-container" class="lesson-container">
+        <div class="loading-state">Loading course materials…</div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Auth Modal -->
+  <div id="auth-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="eyebrow">Cyber LMS Access</span>
+          <h2 id="auth-title">Sign in to track your labs &amp; progress</h2>
+        </div>
+      </div>
+      <p class="modal-desc">Your lesson progress, terminal lab checkpoints, and knowledge checks are saved automatically to PostgreSQL.</p>
+
+      <div id="oauth-buttons" class="oauth-grid"></div>
+
+      <div class="divider"><span>or Quick Access Sign-In (v1 Pilot)</span></div>
+
+      <form id="local-login-form" class="login-form">
+        <div class="form-row">
+          <label for="login-name">Full Name</label>
+          <input id="login-name" type="text" placeholder="e.g., Alex Rivera" required />
+        </div>
+        <div class="form-row">
+          <label for="login-email">Email Address</label>
+          <input id="login-email" type="email" placeholder="e.g., arivera@utica.edu" required />
+        </div>
+        <label class="checkbox-row">
+          <input id="login-instructor-toggle" type="checkbox" />
+          <span>Sign in as Instructor (requires access code)</span>
+        </label>
+        <div id="instructor-code-row" class="form-row hidden">
+          <label for="login-access-code">Instructor Access Code</label>
+          <input id="login-access-code" type="password" placeholder="Enter instructor access code" />
+        </div>
+        <div id="login-error" class="form-error hidden"></div>
+        <button type="submit" class="btn btn-primary btn-full">Continue to Course</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="/js/visuals.js"></script>
+  <script src="/js/terminal.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+{
+  "name": "cyber-lms",
+  "version": "1.0.0",
+  "description": "Modular CompTIA-style Cybersecurity Learning Management System with interactive visual blocks, stateful terminal labs, and Moodle gradebook export.",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node tests/run-tests.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "pg": "^8.13.1"
+  },
+  "license": "MIT"
+}

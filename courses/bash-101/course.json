@@ -1,0 +1,177 @@
+{
+  "slug": "bash-101",
+  "code": "BASH 101",
+  "title": "Bash & Linux CLI Fundamentals (Starter Template)",
+  "subtitle": "Modular Course Template · Drop-in Folder Architecture Demo",
+  "description": "A starter module demonstrating how new standalone technical courses (like Bash & Linux CLI) plug into Cyber LMS via a single courses/<slug>/course.json file with zero app code changes.",
+  "prerequisites": "None — designed as an introductory Linux CLI bridge for cybersecurity students.",
+  "outcomes": [
+    {
+      "code": "MOD 1",
+      "text": "Navigate Linux filesystems, filter security logs using pipes and grep, and apply least-privilege file permissions from the command line. (PROPOSED template outcome)"
+    }
+  ],
+  "modules": [
+    {
+      "id": "bash-m1",
+      "title": "Module 1: Filesystem Triage, Pipes & Log Filtering",
+      "summary": "Linux I/O streams, pipeline composition, and hands-on incident log triage in a stateful Bash environment.",
+      "lessons": [
+        {
+          "id": "bash-m1-keynote",
+          "title": "1.1 Linux I/O Streams, Redirection & Pipes",
+          "type": "visual",
+          "badge": "Dark Tech Keynote",
+          "duration": "10 min",
+          "graded": false,
+          "intro": "Every Linux CLI tool follows a composable stream model: Standard Input (0), Standard Output (1), and Standard Error (2). Chaining small focused tools lets defenders triage gigabytes of logs in seconds.",
+          "blocks": [
+            {
+              "type": "dark-keynote",
+              "title": "Linux Stream Architecture — Dark Tech Keynote",
+              "subtitle": "Select a concept card to inspect how file descriptors and pipelines work under the hood.",
+              "cards": [
+                {
+                  "id": "stdin-stdout",
+                  "eyebrow": "FD 0 → FD 1 → FD 2",
+                  "title": "The Three Standard Streams",
+                  "accent": "#22d3ee",
+                  "metric": "0 / 1 / 2",
+                  "summary": "Every process inherits stdin (0), stdout (1), and stderr (2). Separating output from errors lets pipelines process clean data while surfacing diagnostics.",
+                  "snippet": "grep 'Failed password' /var/log/auth.log 2>/dev/null"
+                },
+                {
+                  "id": "pipe-operator",
+                  "eyebrow": "COMPOSABLE PIPELINES",
+                  "title": "The Pipe Operator (|)",
+                  "accent": "#a78bfa",
+                  "metric": "cmd1 | cmd2",
+                  "summary": "Connects stdout of the left command directly into stdin of the right command in memory—no temporary files required.",
+                  "snippet": "cat /var/log/auth.log | grep 'Failed' | wc -l"
+                },
+                {
+                  "id": "least-priv",
+                  "eyebrow": "FILESYSTEM HYGIENE",
+                  "title": "Least-Privilege Permissions (chmod)",
+                  "accent": "#34d399",
+                  "metric": "chmod 600",
+                  "summary": "Sensitive triage notes, SSH keys, and incident scripts should never be world-readable. Lock down owner-only permissions immediately.",
+                  "snippet": "chmod 600 /home/analyst/incident/findings.txt"
+                }
+              ]
+            },
+            {
+              "type": "video",
+              "title": "Mini-Lesson: Piping grep and wc for Rapid SSH Log Triage",
+              "videoUrl": "",
+              "duration": "05:30",
+              "producerNote": "Ready for instructor video (Lemo-Opuscar / Blender MP4). Explore the interactive chapter breakdown below.",
+              "chapters": [
+                {
+                  "time": "00:00",
+                  "label": "Locating Auth Logs",
+                  "summary": "Navigating /var/log and inspecting auth.log safely with read-only tools."
+                },
+                {
+                  "time": "02:10",
+                  "label": "Filtering Brute-Force Attempts",
+                  "summary": "Using grep to isolate 'Failed password' lines and source IPs."
+                },
+                {
+                  "time": "03:50",
+                  "label": "Securing Triage Artifacts",
+                  "summary": "Creating a workspace directory and tightening permissions with chmod."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "bash-m1-lab",
+          "title": "1.2 Live Lab: Linux Log Triage & Permissions",
+          "type": "lab",
+          "badge": "Live Lab · Graded",
+          "duration": "20 min",
+          "graded": true,
+          "points": 20,
+          "pointsNote": "PROPOSED template weight (20 pts).",
+          "intro": "You are an analyst investigating suspected SSH brute-force activity on a Linux jump host. Use Bash commands to explore the system, filter `/var/log/auth.log`, create an incident folder, and secure your notes file.",
+          "lab": {
+            "runnerType": "bash",
+            "prompt": "analyst@sec-jumpbox:~$",
+            "welcomeBanner": "Connected to sec-jumpbox (Ubuntu 24.04 LTS · Simulated Lab Environment)\nType 'help' for supported Bash commands. Try 'pwd' or 'ls -la /var/log'.",
+            "checkpoints": [
+              {
+                "id": "bash-list-logs",
+                "title": "Inspect /var/log Directory",
+                "description": "List the contents of /var/log to locate authentication and web server logs.",
+                "hint": "ls /var/log",
+                "points": 5
+              },
+              {
+                "id": "bash-grep-failed",
+                "title": "Filter Failed SSH Logins",
+                "description": "Use grep to find 'Failed' login attempts inside /var/log/auth.log.",
+                "hint": "grep Failed /var/log/auth.log",
+                "points": 5
+              },
+              {
+                "id": "bash-mkdir-incident",
+                "title": "Create an Incident Workspace",
+                "description": "Create a directory named 'incident' in your home directory (/home/analyst/incident).",
+                "hint": "mkdir incident",
+                "points": 5
+              },
+              {
+                "id": "bash-secure-file",
+                "title": "Create & Lock Down a Triage File",
+                "description": "Create 'incident/notes.txt' with touch and set its permissions to 600 using chmod.",
+                "hint": "touch incident/notes.txt  (then)  chmod 600 incident/notes.txt",
+                "points": 5
+              }
+            ]
+          }
+        },
+        {
+          "id": "bash-m1-quiz",
+          "title": "1.3 Bash Fundamentals Knowledge Check",
+          "type": "quiz",
+          "badge": "Knowledge Check",
+          "duration": "5 min",
+          "graded": true,
+          "points": 10,
+          "pointsNote": "PROPOSED template weight (10 pts).",
+          "intro": "Quick check on Linux pipelines and permissions.",
+          "quiz": {
+            "questions": [
+              {
+                "id": "bq1",
+                "prompt": "What does the command `grep 'Failed' /var/log/auth.log | wc -l` output?",
+                "options": [
+                  "The size of auth.log in bytes",
+                  "The count of lines containing 'Failed' in auth.log",
+                  "A list of all logged-in users",
+                  "The last 10 lines of auth.log"
+                ],
+                "correctIndex": 1,
+                "explanation": "grep outputs matching lines to stdout, and the pipe feeds them into wc -l, which counts the number of lines."
+              },
+              {
+                "id": "bq2",
+                "prompt": "Which numeric permission mode grants read and write access ONLY to the file owner?",
+                "options": [
+                  "777",
+                  "644",
+                  "600",
+                  "755"
+                ],
+                "correctIndex": 2,
+                "explanation": "600 = rw------- (owner read/write, zero permissions for group and others)."
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

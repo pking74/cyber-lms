@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Instructor Dashboard — Cyber LMS</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <a href="/" class="brand">
+        <span class="brand-mark">CL</span>
+        <span class="brand-text">Cyber LMS</span>
+      </a>
+      <span class="course-pill pill-amber">Instructor Console</span>
+    </div>
+    <div class="topbar-right">
+      <a href="/" class="btn btn-outline btn-sm">← Back to Course Player</a>
+      <div id="inst-user-badge" class="user-badge hidden">
+        <span id="inst-user-name" class="user-name"></span>
+        <button id="inst-logout-btn" class="btn btn-ghost btn-sm">Sign Out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="instructor-main">
+    <div id="inst-gate" class="gate-card hidden">
+      <h2>Instructor Access Required</h2>
+      <p>Sign in with your instructor account and access code to view student progress, inspect lab evidence, and export Moodle Gradebook CSV files.</p>
+      <form id="inst-login-form" class="login-form">
+        <div class="form-row">
+          <label for="inst-name">Instructor Name</label>
+          <input id="inst-name" type="text" placeholder="Philip King" required />
+        </div>
+        <div class="form-row">
+          <label for="inst-email">Email</label>
+          <input id="inst-email" type="email" placeholder="pking@utica.edu" required />
+        </div>
+        <div class="form-row">
+          <label for="inst-code">Instructor Access Code</label>
+          <input id="inst-code" type="password" placeholder="Enter access code" required />
+        </div>
+        <div id="inst-login-error" class="form-error hidden"></div>
+        <button type="submit" class="btn btn-primary btn-full">Sign In as Instructor</button>
+      </form>
+    </div>
+
+    <div id="inst-app" class="hidden">
+      <div class="inst-header-bar">
+        <div>
+          <h1>Instructor Progress &amp; Gradebook</h1>
+          <p class="muted">Track lesson completion, verified terminal lab checkpoints, and export Moodle-ready CSV grades.</p>
+        </div>
+        <div class="inst-actions">
+          <select id="inst-course-select" class="course-select select-light"></select>
+          <a id="moodle-export-btn" href="#" class="btn btn-emerald">⬇ Export Moodle Gradebook CSV</a>
+        </div>
+      </div>
+
+      <div class="tab-bar">
+        <button class="tab-btn active" data-tab="roster">Student Roster &amp; Grades</button>
+        <button class="tab-btn" data-tab="integrations">OAuth &amp; Moodle LTI 1.3 Setup</button>
+      </div>
+
+      <section id="tab-roster">
+        <div id="kpi-grid" class="kpi-grid"></div>
+        <div class="table-card">
+          <div class="table-card-header">
+            <h2 id="roster-title">Student Roster</h2>
+            <span class="muted small">Optional ungraded practice games are excluded from Moodle grade totals.</span>
+          </div>
+          <div class="table-scroll">
+            <table class="roster-table">
+              <thead>
+                <tr>
+                  <th>Student</th>
+                  <th>Provider</th>
+                  <th>Lessons Completed</th>
+                  <th>Lab Checkpoints</th>
+                  <th>Overall Score</th>
+                  <th>Last Active</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="roster-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-integrations" class="hidden">
+        <div id="integrations-content" class="integrations-grid"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Student Detail Drawer -->
+  <div id="detail-drawer-overlay" class="drawer-overlay hidden">
+    <div class="detail-drawer">
+      <div class="drawer-header">
+        <div>
+          <h2 id="drawer-student-name">Student Detail</h2>
+          <div id="drawer-student-meta" class="muted small"></div>
+        </div>
+        <button id="drawer-close-btn" class="icon-btn" aria-label="Close detail drawer">✕</button>
+      </div>
+      <div id="drawer-body" class="drawer-body"></div>
+    </div>
+  </div>
+
+  <script src="/js/instructor.js"></script>
+</body>
+</html>

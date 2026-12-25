@@ -1,0 +1,142 @@
+{
+  "slug": "powershell-101",
+  "code": "PWSH 101",
+  "title": "PowerShell Administration & Security (Starter Template)",
+  "subtitle": "Modular Course Template · Object Pipeline & Windows Triage",
+  "description": "A starter module showing how PowerShell administration and Windows defensive triage courses plug seamlessly into Cyber LMS.",
+  "prerequisites": "Basic familiarity with Windows administration concepts.",
+  "outcomes": [
+    {
+      "code": "MOD 1",
+      "text": "Query Windows processes, services, and network endpoints using the PowerShell object pipeline (Where-Object, Select-Object). (PROPOSED template outcome)"
+    }
+  ],
+  "modules": [
+    {
+      "id": "pwsh-m1",
+      "title": "Module 1: The PowerShell Object Pipeline & Host Triage",
+      "summary": "Why PowerShell passes rich .NET objects instead of raw text, plus live Windows host triage commands.",
+      "lessons": [
+        {
+          "id": "pwsh-m1-blueprint",
+          "title": "1.1 PowerShell Object Pipeline Architecture",
+          "type": "visual",
+          "badge": "Blueprint",
+          "duration": "10 min",
+          "graded": false,
+          "intro": "Unlike traditional text-based shells, PowerShell pipes structured .NET objects between cmdlets—eliminating fragile regex parsing during security investigations.",
+          "blocks": [
+            {
+              "type": "blueprint",
+              "title": "Schematic: PowerShell Object Pipeline",
+              "subtitle": "Step through how structured objects flow from discovery to filtered security evidence.",
+              "steps": [
+                {
+                  "code": "STAGE 01",
+                  "node": "Verb-Noun Discovery (Get-Service)",
+                  "component": "Producer Cmdlet",
+                  "annotation": "Queries Windows APIs/CIM and emits structured ServiceController objects with typed properties (Name, Status, DisplayName).",
+                  "evidence": "Each row is an object, not a flat text string."
+                },
+                {
+                  "code": "STAGE 02",
+                  "node": "Pipe (|) Streaming",
+                  "component": "Pipeline Engine",
+                  "annotation": "Streams each object one-by-one into the next cmdlet without waiting for the entire dataset to finish.",
+                  "evidence": "Low memory overhead even across thousands of event log entries."
+                },
+                {
+                  "code": "STAGE 03",
+                  "node": "Where-Object Filtering",
+                  "component": "Filter Stage",
+                  "annotation": "Evaluates typed properties directly (e.g., $_.Status -eq 'Running') so column spacing changes never break your script.",
+                  "evidence": "Get-Service | Where-Object Status -eq 'Running'"
+                },
+                {
+                  "code": "STAGE 04",
+                  "node": "Select-Object Projection",
+                  "component": "Evidence Formatter",
+                  "annotation": "Extracts only the columns needed for an incident report or CSV export.",
+                  "evidence": "... | Select-Object Name, Status, StartType"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pwsh-m1-lab",
+          "title": "1.2 Live Lab: Windows Host Triage in PowerShell",
+          "type": "lab",
+          "badge": "Live Lab · Graded",
+          "duration": "20 min",
+          "graded": true,
+          "points": 20,
+          "pointsNote": "PROPOSED template weight (20 pts).",
+          "intro": "Inspect a simulated Windows Server host (`WIN-SOC-01`) using PowerShell cmdlets. Enumerate running processes, filter running services, inspect a security log file, and test network connectivity to the internal SIEM collector.",
+          "lab": {
+            "runnerType": "pwsh",
+            "prompt": "PS C:\\Users\\Analyst>",
+            "welcomeBanner": "Windows PowerShell 7.4 (Simulated Lab Host: WIN-SOC-01)\nType 'Get-Help' for supported cmdlets. Try 'Get-Process' or 'Get-Service'.",
+            "checkpoints": [
+              {
+                "id": "pwsh-get-process",
+                "title": "Enumerate Running Processes",
+                "description": "Run Get-Process to list active processes on WIN-SOC-01.",
+                "hint": "Get-Process",
+                "points": 5
+              },
+              {
+                "id": "pwsh-filter-service",
+                "title": "Filter Running Services with Pipeline",
+                "description": "Pipe Get-Service into Where-Object to list only Running services.",
+                "hint": "Get-Service | Where-Object Status -eq Running",
+                "points": 5
+              },
+              {
+                "id": "pwsh-read-log",
+                "title": "Inspect the Security Alert Log",
+                "description": "Use Get-Content to read C:\\Logs\\security-alerts.log.",
+                "hint": "Get-Content C:\\Logs\\security-alerts.log",
+                "points": 5
+              },
+              {
+                "id": "pwsh-test-net",
+                "title": "Verify SIEM Collector Reachability",
+                "description": "Use Test-NetConnection to verify connectivity to siem.internal.local on port 514.",
+                "hint": "Test-NetConnection siem.internal.local -Port 514",
+                "points": 5
+              }
+            ]
+          }
+        },
+        {
+          "id": "pwsh-m1-quiz",
+          "title": "1.3 PowerShell Pipeline Knowledge Check",
+          "type": "quiz",
+          "badge": "Knowledge Check",
+          "duration": "5 min",
+          "graded": true,
+          "points": 10,
+          "pointsNote": "PROPOSED template weight (10 pts).",
+          "intro": "Check your understanding of PowerShell cmdlets and the object pipeline.",
+          "quiz": {
+            "questions": [
+              {
+                "id": "pq1",
+                "prompt": "What is the primary advantage of PowerShell's pipeline over classic text-only shells?",
+                "options": [
+                  "It only runs on Linux",
+                  "It passes structured .NET objects with typed properties between cmdlets",
+                  "It disables logging automatically",
+                  "It replaces TCP/IP networking"
+                ],
+                "correctIndex": 1,
+                "explanation": "Structured objects let you filter and select properties reliably without brittle text-splitting."
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
